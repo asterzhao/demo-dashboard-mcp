@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>HKUST — Top publications by supporting Smart Citations (2020–2026)</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --border: #d8dee8;
+      --text: #1a2332;
+      --muted: #5a6b7d;
+      --accent: #007c82;
+      --tab-active: #0d47a1;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    header {
+      background: linear-gradient(135deg, #e8eef8 0%, var(--bg) 60%);
+      border-bottom: 1px solid var(--border);
+      padding: 2rem 1.5rem 1.5rem;
+    }
+    .wrap {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    h1 {
+      font-size: 1.65rem;
+      font-weight: 600;
+      margin: 0 0 0.5rem;
+      letter-spacing: -0.02em;
+    }
+    .sub {
+      color: var(--muted);
+      font-size: 0.95rem;
+      max-width: 52rem;
+    }
+    .meta {
+      margin-top: 1rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    main {
+      padding: 1.25rem 1.5rem 2rem;
+    }
+    .tab-bar {
+      display: flex;
+      gap: 0.25rem;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 1.25rem;
+    }
+    .tab-bar button {
+      font: inherit;
+      font-size: 0.95rem;
+      font-weight: 500;
+      padding: 0.65rem 1.15rem;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      border-radius: 8px 8px 0 0;
+      margin-bottom: -1px;
+      border-bottom: 2px solid transparent;
+    }
+    .tab-bar button:hover {
+      color: var(--text);
+      background: rgba(13, 71, 161, 0.06);
+    }
+    .tab-bar button[aria-selected="true"] {
+      color: var(--tab-active);
+      border-bottom-color: var(--tab-active);
+      background: var(--surface);
+    }
+    .panel {
+      display: none;
+    }
+    .panel.active {
+      display: block;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+    }
+    .card h2 {
+      font-size: 1rem;
+      font-weight: 600;
+      margin: 0 0 1rem;
+      color: var(--text);
+    }
+    .chart-tall {
+      position: relative;
+      height: 1420px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 0.55rem 0.65rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      position: sticky;
+      top: 0;
+      background: var(--surface);
+      z-index: 1;
+    }
+    tr:hover td { background: rgba(13, 71, 161, 0.04); }
+    a {
+      color: #1565c0;
+      text-decoration: none;
+    }
+    a:hover { text-decoration: underline; }
+    .num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+    .table-wrap {
+      max-height: 75vh;
+      overflow: auto;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .title-cell { max-width: 14rem; }
+    .summary-cell {
+      max-width: 22rem;
+      color: #2c3e50;
+      line-height: 1.45;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1>HKUST publications — highest supporting Smart Citations</h1>
+      <p class="sub">
+        Top 50 works with HKUST affiliation, published 2020–2026, ranked by Scite
+        <em>supporting</em> Smart Citation count. Bars show the breakdown of Smart Citations into
+        supporting, contrasting, and mentioning (stacked left to right).
+      </p>
+      <p class="meta" id="metaLine"></p>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="tab-bar" role="tablist" aria-label="Dashboard sections">
+      <button type="button" id="tab-viz" role="tab" aria-selected="true" aria-controls="panel-viz">Visualizations</button>
+      <button type="button" id="tab-pubs" role="tab" aria-selected="false" aria-controls="panel-pubs">Publications</button>
+    </div>
+
+    <section id="panel-viz" class="panel active" role="tabpanel" aria-labelledby="tab-viz">
+      <div class="card">
+        <h2>Top 50 publications — Smart Citations by type (stacked)</h2>
+        <div class="chart-tall"><canvas id="mainChart"></canvas></div>
+      </div>
+    </section>
+
+    <section id="panel-pubs" class="panel" role="tabpanel" aria-labelledby="tab-pubs">
+      <div class="card">
+        <h2>All 50 publications</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Title</th>
+                <th>Summary</th>
+                <th class="num">Year</th>
+                <th class="num">Supporting</th>
+                <th class="num">Contrasting</th>
+                <th class="num">Mentioning</th>
+                <th>DOI</th>
+              </tr>
+            </thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script src="data/embedded.js"></script>
+  <script>
+    (function () {
+      const data = window.DASHBOARD_DATA;
+      if (!data || !data.publications) {
+        document.body.innerHTML = "<p style='padding:2rem'>Could not load data.</p>";
+        return;
+      }
+      const pubs = data.publications;
+      const q = data.query || {};
+
+      document.getElementById("metaLine").textContent =
+        "Data: Scite MCP · Affiliation filter: " + (q.affiliation || "—") +
+        " · " + (q.date_from || "?") + "–" + (q.date_to || "?") +
+        " · Retrieved " + (q.retrieved_at || "") +
+        ". Method: ranked among papers with ≥" + (q.supporting_from || 10) + " supporting citations (" +
+        (data.note || "").split(";")[0] + ").";
+
+      const labels = pubs.map((p, i) => "#" + (i + 1) + " · " + truncate(p.title, 48));
+      const supporting = pubs.map((p) => p.supporting);
+      const contrasting = pubs.map((p) => p.contrasting);
+      const mentioning = pubs.map((p) => p.mentioning);
+
+      const teal = "rgba(0, 124, 130, 0.92)";
+      const coral = "rgba(211, 94, 54, 0.88)";
+      const slate = "rgba(120, 135, 155, 0.85)";
+
+      new Chart(document.getElementById("mainChart"), {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [
+            { label: "Supporting", data: supporting, backgroundColor: teal, borderRadius: { topRight: 0, bottomRight: 0 } },
+            { label: "Contrasting", data: contrasting, backgroundColor: coral },
+            { label: "Mentioning", data: mentioning, backgroundColor: slate, borderRadius: { topRight: 4, bottomRight: 4 } },
+          ],
+        },
+        options: {
+          indexAxis: "y",
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: "top",
+              labels: {
+                color: "#37474f",
+                usePointStyle: true,
+                padding: 16,
+              },
+            },
+            tooltip: {
+              callbacks: {
+                title: (items) => {
+                  const i = items[0].dataIndex;
+                  return pubs[i].title;
+                },
+                footer: (items) => {
+                  const i = items[0].dataIndex;
+                  const p = pubs[i];
+                  const t = p.supporting + p.contrasting + p.mentioning;
+                  return "Total Smart Citations: " + t + " · DOI: " + p.doi;
+                },
+              },
+            },
+          },
+          scales: {
+            x: {
+              stacked: true,
+              grid: { color: "rgba(0,0,0,0.07)" },
+              ticks: { color: "#546e7a" },
+            },
+            y: {
+              stacked: true,
+              grid: { display: false },
+              ticks: {
+                color: "#546e7a",
+                font: { size: 10 },
+                autoSkip: false,
+              },
+            },
+          },
+        },
+      });
+
+      const tbody = document.getElementById("tbody");
+      pubs.forEach((p, i) => {
+        const tr = document.createElement("tr");
+        const sum = p.summary || "—";
+        tr.innerHTML =
+          "<td>" + (i + 1) + "</td>" +
+          "<td class='title-cell'>" + escapeHtml(p.title) + "</td>" +
+          "<td class='summary-cell'>" + escapeHtml(sum) + "</td>" +
+          "<td class='num'>" + (p.year ?? "—") + "</td>" +
+          "<td class='num'>" + p.supporting + "</td>" +
+          "<td class='num'>" + p.contrasting + "</td>" +
+          "<td class='num'>" + p.mentioning + "</td>" +
+          "<td><a href='" + escapeAttr(p.doiUrl || "https://doi.org/" + p.doi) + "' target='_blank' rel='noopener'>" +
+          escapeHtml(p.doi) + "</a></td>";
+        tbody.appendChild(tr);
+      });
+
+      const tabViz = document.getElementById("tab-viz");
+      const tabPubs = document.getElementById("tab-pubs");
+      const panelViz = document.getElementById("panel-viz");
+      const panelPubs = document.getElementById("panel-pubs");
+
+      function showTab(which) {
+        const viz = which === "viz";
+        tabViz.setAttribute("aria-selected", viz);
+        tabPubs.setAttribute("aria-selected", !viz);
+        panelViz.classList.toggle("active", viz);
+        panelPubs.classList.toggle("active", !viz);
+      }
+
+      tabViz.addEventListener("click", () => showTab("viz"));
+      tabPubs.addEventListener("click", () => showTab("pubs"));
+
+      function truncate(s, n) {
+        if (!s) return "";
+        return s.length <= n ? s : s.slice(0, n - 1) + "…";
+      }
+      function escapeHtml(s) {
+        const d = document.createElement("div");
+        d.textContent = s;
+        return d.innerHTML;
+      }
+      function escapeAttr(s) {
+        return String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+      }
+    })();
+  </script>
+</body>
+</html>
